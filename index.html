@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Froggy Weather</title>
+<style>:root{--wood:#6b4426;--wood2:#9a6a3a;--paper:#f6ecd2;--ink:#3a2a1a;--bt:1;--bw:1;--px:0;--py:0}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#0b1a3a;color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
+#scene{position:fixed;inset:0}
+#world{position:absolute;inset:0;width:100%;height:100%;filter:brightness(calc(var(--bt)*var(--bw))) saturate(var(--sat,1));transition:filter 3s}
+#fx,#fog,#flash{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#flash{background:#fff;opacity:0}
+#skyDay,#skyDusk,#skyNight,#skyGray,#sun,#moon,#stars,#roofSnow,#snowman,.snowcap,#puddles,#drops,#fog{transition:opacity 3s,transform 3s}
+#skyDusk,#skyNight,#skyGray,#moon,#stars,#roofSnow,#snowman,.snowcap,#drops,#fog{opacity:0}
+[data-t=dusk] #skyDusk,[data-t=dawn] #skyDusk{opacity:1}[data-t=night] #skyNight{opacity:1}[data-t=night] #moon,[data-t=night] #stars{opacity:1}[data-t=night] #sun{opacity:0}
+[data-t=night]{--bt:.55}[data-t=dusk]{--bt:.85}[data-t=dawn]{--bt:.85}
+[data-w=cloudy]{--bw:.88}[data-w=rain]{--bw:.75}[data-w=storm]{--bw:.55}[data-w=fog]{--bw:.85}[data-w=snow]{--bw:.92}
+[data-w=cloudy] #skyGray{opacity:.45}[data-w=rain] #skyGray{opacity:.7}[data-w=storm] #skyGray{opacity:.9}[data-w=fog] #skyGray{opacity:.6}[data-w=snow] #skyGray{opacity:.55}
+[data-w=rain] #sun,[data-w=storm] #sun,[data-w=snow] #sun,[data-w=fog] #sun,[data-w=rain] #moon,[data-w=storm] #moon,[data-w=snow] #moon{opacity:.0}
+[data-w=cloudy] #sun{opacity:.6}[data-w=rain] #stars,[data-w=storm] #stars,[data-w=snow] #stars,[data-w=cloudy] #stars{opacity:.2}
+[data-w=snow] #roofSnow,[data-w=snow] #snowman,[data-w=snow] .snowcap{opacity:1}.snowcap{opacity:.0}
+[data-w=rain] #puddles,[data-w=storm] #puddles{opacity:.8}[data-w=rain] #drops,[data-w=storm] #drops{opacity:1}
+[data-w=fog] #fog{opacity:1}
+#drops{fill:#dff1ff}
+#win{filter:drop-shadow(0 0 14px #ffc860)}
+.bar{position:fixed;top:max(8px,env(safe-area-inset-top));inset-inline:8px;display:flex;gap:6px;align-items:flex-start;z-index:5}
+.ib{width:42px;height:42px;flex:none;border-radius:14px;border:2px solid var(--wood);background:var(--wood2);color:#fff6e0;display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 0 var(--wood);font:inherit}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib:active{transform:translateY(2px);box-shadow:none}.ib.sm{width:34px;height:34px;border-radius:10px}
+.ib[aria-pressed=false]{opacity:.65}.ib[aria-pressed=true]{background:#5f8f3a;border-color:#3d5f24}
+.search{flex:1;display:flex;gap:6px;position:relative;min-width:0}
+.search input{flex:1;min-width:0;height:42px;border-radius:14px;border:2px solid var(--wood);background:var(--paper);padding:0 12px;font:inherit;color:var(--ink)}
+#results{position:absolute;top:48px;inset-inline:0;background:var(--paper);border:2px solid var(--wood);border-radius:12px;list-style:none;overflow:hidden;z-index:9}
+#results li{padding:10px 12px;cursor:pointer;border-bottom:1px solid #0001}#results li:hover{background:#e9dcb8}
+#board{position:fixed;z-index:4;inset-inline-start:10px;bottom:max(10px,env(safe-area-inset-bottom));width:min(330px,calc(100vw - 20px));max-height:62vh;overflow:auto;background:linear-gradient(#a8743f,#8a5c30);border:3px solid var(--wood);border-radius:16px;padding:10px;color:#fff6e0;box-shadow:0 6px 0 #0004}
+.bh{display:flex;align-items:center;gap:10px}.bh>div:first-child{flex:1;min-width:0}
+#city{font-weight:700;font-size:1.05rem}#clock{font-size:.8rem;opacity:.85}#temp{font-size:2.4rem;font-weight:800}
+#desc{margin-top:2px}#msg{font-size:.85rem;opacity:.9}
+#det{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:8px 0;font-size:.82rem}#det div{background:#0002;border-radius:8px;padding:4px 8px}#det b{display:block;font-size:.95rem}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:4px 0}.strip>div{flex:none;min-width:58px;text-align:center;background:#0002;border-radius:10px;padding:6px 4px;font-size:.78rem}.strip b{display:block;font-size:.95rem}
+#dock{position:fixed;z-index:4;inset-inline-end:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#mood{background:var(--paper);border:2px solid var(--wood);border-radius:20px;padding:3px 12px;font-size:.85rem;font-weight:600}
+#games{position:fixed;inset:0;z-index:20;background:#000a;display:grid;place-items:center;padding:10px}
+.gbox{width:min(640px,100%);background:var(--paper);border:4px solid var(--wood);border-radius:18px;padding:10px}
+.gt{display:flex;align-items:center;gap:10px;margin-bottom:8px}.gt b{flex:1}.gh{font-weight:700}
+.gm{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gm button,.gbtn{padding:16px 8px;border-radius:14px;border:2px solid var(--wood);background:#cfe6a6;font:inherit;font-weight:700;cursor:pointer;color:var(--ink)}
+.arena{position:relative;height:min(55vh,420px);border-radius:12px;overflow:hidden;background:linear-gradient(#bfe6ff,#8fcf9a);touch-action:manipulation;user-select:none}
+.arena>*{position:absolute;transform:translate(-50%,-50%)}.fly{transition:left 1.2s ease-in-out,top 1.2s ease-in-out;cursor:pointer;padding:12px}
+.pad{width:74px;height:46px;border-radius:50%;background:#3f9a4a;border:3px solid #2c7036;cursor:pointer}.pad.goal{background:#e56fa0;border-color:#b0406f;animation:pulse .8s infinite}
+.puddle{width:80px;height:34px;border-radius:50%;background:#4d98c9;border:3px solid #fff8;cursor:pointer;animation:grow .3s}
+.bush{width:64px;height:52px;border-radius:50% 50% 12px 12px;background:#2f7d4a;border:3px solid #1f5a33;cursor:pointer}.bush.on{background:#efe3c8;border-color:#c8443f}.bush.empty{background:#6a8f55;opacity:.5}
+.gres{text-align:center;padding:18px}.gres p{margin:8px 0}
+#toast{position:fixed;z-index:30;top:70px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:var(--paper);border:2px solid var(--wood);padding:8px 14px;border-radius:12px}
+</style><style>@keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes drift{from{transform:translateX(-260px)}to{transform:translateX(1500px)}}
+@keyframes twinkle{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shimmer{0%,100%{transform:translateX(-14px);opacity:.4}50%{transform:translateX(14px);opacity:.8}}
+@keyframes rip{from{transform:scale(.2);opacity:.9}to{transform:scale(1.6);opacity:0}}
+@keyframes flash{0%{opacity:0}10%{opacity:.85}25%{opacity:.1}40%{opacity:.7}100%{opacity:0}}
+@keyframes fogd{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
+@keyframes trick{from{transform:translateY(-6px)}to{transform:translateY(26px)}}
+@keyframes hop{0%,100%{transform:translateY(0) scaleY(1)}20%{transform:translateY(4px) scaleY(.88)}55%{transform:translateY(-46px) scaleY(1.08)}85%{transform:translateY(0) scaleY(.92)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.03,1.05)}}
+@keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.12)}}@keyframes grow{from{transform:translate(-50%,-50%) scale(0)}}
+.sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 4s ease-in-out infinite}
+#clouds g{animation:drift linear infinite}
+#stars circle{animation:twinkle 3s ease-in-out infinite}
+#sun .rays{animation:spin 40s linear infinite}
+#shine{animation:shimmer 6s ease-in-out infinite}
+.rip{fill:none;stroke:#fff;stroke-width:2;transform-box:fill-box;transform-origin:center;animation:rip 1.6s ease-out forwards}
+#flash.on{animation:flash .6s}
+#fog i{position:absolute;inset:30% -10% 10%;background:radial-gradient(ellipse at center,#fffc 0,#fff0 70%);animation:fogd 14s ease-in-out infinite alternate}
+#fog i+i{top:50%;animation-duration:20s;animation-direction:alternate-reverse}
+#drops circle{animation:trick 3.2s ease-in infinite}#drops circle:nth-child(2n){animation-delay:1.1s}#drops circle:nth-child(3n){animation-delay:2s}
+#frog{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 3.6s ease-in-out infinite}
+#frogJump.hop{animation:hop .7s ease-in-out}#frogJump.walk{animation:bob .35s ease-in-out infinite}
+#frogPos{transition:transform 2.4s cubic-bezier(.45,0,.2,1)}
+.lid{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0);transition:transform .12s}
+#frog.blink .lid,#frog.sleep .lid{transform:scaleY(1)}#frog.sleep .lid,#frog.relaxed .lid{transform:scaleY(1)}#frog.relaxed:not(.blink) .lid{transform:scaleY(.45)}#frog.sleepy:not(.blink) .lid{transform:scaleY(.6)}
+.pupil{transition:transform .25s}#frog.surprised .eye{transform:scale(1.18)}.eye{transform-box:fill-box;transform-origin:center;transition:transform .2s}
+#zz{opacity:0;transition:opacity .6s}#frog.sleep #zz{opacity:1;animation:bob 2s infinite}
+#frog .acc{display:none}#frog .acc.on{display:inline}
+.pl{transform-box:fill-box;transform-origin:50% 100%;animation:sway 3s ease-in-out infinite}
+body.calm *{animation-play-state:paused!important}body.calm #frogPos{transition-duration:.01s}
+@media (prefers-reduced-motion:reduce){#clouds g,#fog i,#shine{animation-duration:60s}}
+</style><style>@media (max-width:640px){
+#board{width:calc(100vw - 20px);inset-inline-end:10px;max-height:44vh;bottom:max(64px,env(safe-area-inset-bottom))}
+#temp{font-size:2rem}
+#dock{flex-direction:row;flex-wrap:wrap;inset-inline:10px;justify-content:center;align-items:center}
+#mood{order:-1;flex-basis:100%;text-align:center;display:none}
+.ib{width:40px;height:40px}
+#world{--sc:1}
+}
+@media (max-height:480px) and (orientation:landscape){#board{max-height:70vh;width:260px}}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></symbol>
+<symbol id="i-motion" viewBox="0 0 24 24"><path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 15c3-3 6 3 9 0s6 3 9 0"/></symbol>
+<symbol id="i-feed" viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="4" ry="5"/><path d="M8 11C4 6 8 5 10 9M16 11c4-5 0-6-2-2"/></symbol>
+<symbol id="i-umb" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0118 0z"/><path d="M12 12v7a2 2 0 004 0"/></symbol>
+<symbol id="i-scarf" viewBox="0 0 24 24"><path d="M5 8c4 3 10 3 14 0v4c-4 3-10 3-14 0zM15 14l1 7h3l-1-7"/></symbol>
+<symbol id="i-hat" viewBox="0 0 24 24"><path d="M2 17h20M6 17c0-8 2-11 6-11s6 3 6 11"/></symbol>
+<symbol id="i-glasses" viewBox="0 0 24 24"><rect x="2" y="9" width="8" height="6" rx="2"/><rect x="14" y="9" width="8" height="6" rx="2"/><path d="M10 11h4"/></symbol>
+<symbol id="i-game" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M16 11h.01M18.5 14h.01"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+</defs></svg>
+
+<main id="scene" data-w="clear" data-t="day">
+<svg id="world" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-label="Froggy Weather">
+<defs>
+<linearGradient id="gDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ab9ee"/><stop offset="1" stop-color="#d9f3ff"/></linearGradient>
+<linearGradient id="gDusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3f7a"/><stop offset=".6" stop-color="#e8806a"/><stop offset="1" stop-color="#ffd29a"/></linearGradient>
+<linearGradient id="gNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#08142e"/><stop offset="1" stop-color="#1f4377"/></linearGradient>
+<linearGradient id="gLake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4d98c9"/><stop offset="1" stop-color="#2c6c9c"/></linearGradient>
+<radialGradient id="gGlow"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+<radialGradient id="gWin"><stop offset="0" stop-color="#fff0b8"/><stop offset="1" stop-color="#ffb84d"/></radialGradient>
+<clipPath id="winClip"><ellipse cx="620" cy="455" rx="48" ry="32"/></clipPath>
+</defs>
+<rect id="skyDay" width="1200" height="560" fill="url(#gDay)"/>
+<rect id="skyDusk" width="1200" height="560" fill="url(#gDusk)"/>
+<rect id="skyNight" width="1200" height="560" fill="url(#gNight)"/>
+<g id="stars"></g>
+<rect id="skyGray" width="1200" height="560" fill="#6b7a8c"/>
+<g id="sun"><circle r="110" fill="url(#gGlow)"/><circle r="34" fill="#ffd95a"/><g class="rays" stroke="#ffd95a" stroke-width="5" stroke-linecap="round"><path d="M0-50v-16M0 50v16M-50 0h-16M50 0h16M35-35l11-11M-35 35l-11 11M35 35l11 11M-35-35l-11-11"/></g></g>
+<g id="moon"><circle r="60" fill="#dfe9ff" opacity=".12"/><circle r="26" fill="#eef3ff"/><circle cx="9" cy="-6" r="22" fill="#14284f" opacity=".0"/><circle cx="-8" cy="6" r="5" fill="#c5d0ec"/><circle cx="8" cy="-9" r="3" fill="#c5d0ec"/></g>
+<g id="clouds"></g>
+<g class="p1"><g id="mountains"><path d="M0 440L120 330 220 410 380 265 520 410 700 300 860 415 1020 310 1200 430V560H0z" fill="#3f78b5"/><path d="M380 265l-38 36 24-8 18 14 20-16 20 12zM700 300l-34 30 22-7 14 12 18-14 14 8zM1020 310l-30 26 18-5 12 10 16-12z" class="snowcap" fill="#fff"/><path d="M0 490Q200 410 420 480T800 470 1200 480V560H0z" fill="#2f6a94"/></g></g>
+<g class="p2"><g id="trees"></g></g>
+<g class="p2"><rect id="lake" y="520" width="1200" height="180" fill="url(#gLake)"/><g id="shine"><path d="M-80 540h160M-60 560h120M-35 580h70" stroke="#fff3c0" stroke-width="5" stroke-linecap="round" opacity=".6"/></g><g id="ripples"></g></g>
+<g class="p3"><g id="house">
+<path d="M525 395Q520 520 545 525H655Q680 520 675 395z" fill="#efe3c8"/>
+<rect x="537" y="450" width="22" height="72" rx="9" fill="#6b8f4e" stroke="#4e6e38" stroke-width="3"/><circle cx="552" cy="488" r="2.5" fill="#f4d27a"/>
+<ellipse cx="620" cy="455" rx="52" ry="36" fill="#b98954"/><ellipse id="win" cx="620" cy="455" rx="48" ry="32" fill="url(#gWin)"/>
+<path d="M480 395Q480 268 600 260Q720 268 720 395Q600 412 480 395z" fill="#c8443f"/>
+<g fill="#f6efe6" opacity=".9"><ellipse cx="560" cy="300" rx="34" ry="14"/><ellipse cx="660" cy="322" rx="22" ry="11"/><ellipse cx="520" cy="360" rx="12" ry="8"/><ellipse cx="690" cy="372" rx="10" ry="7"/></g>
+<path id="roofSnow" d="M490 345Q500 275 600 268Q700 275 710 345Q690 322 660 340Q630 318 600 338Q570 318 540 340Q515 322 490 345z" fill="#fff"/>
+</g>
+<g id="frogPos"><g id="frogJump"><g id="frog"></g></g></g>
+<g id="winGlass"><ellipse cx="620" cy="455" rx="48" ry="32" fill="#fff" opacity=".08"/><path d="M590 440q10-8 24-10" stroke="#fff" stroke-width="3" fill="none" opacity=".5" stroke-linecap="round"/><g id="drops"><circle cx="595" cy="440" r="3"/><circle cx="615" cy="450" r="2.5"/><circle cx="640" cy="438" r="3"/><circle cx="650" cy="462" r="2"/><circle cx="605" cy="470" r="2.5"/></g></g>
+</g>
+<g class="p3"><g id="ground"><path d="M0 640Q300 600 600 632T1200 625V700H0z" fill="#2f7d4a"/><g id="puddles" fill="#6db3e6" opacity="0"><ellipse cx="760" cy="650" rx="60" ry="9"/><ellipse cx="1010" cy="665" rx="70" ry="10"/><ellipse cx="300" cy="660" rx="55" ry="8"/></g>
+<g id="snowman"><circle cx="150" cy="660" r="26" fill="#fff"/><circle cx="150" cy="624" r="19" fill="#fff"/><circle cx="144" cy="620" r="2" fill="#222"/><circle cx="156" cy="620" r="2" fill="#222"/><path d="M150 625l14 3-14 2z" fill="#f08a2b"/></g>
+<g id="plants"></g></g></g>
+</svg>
+<canvas id="fx"></canvas><div id="fog"><i></i><i></i></div><div id="flash"></div>
+</main>
+
+<header class="bar">
+<form class="search" id="sf" autocomplete="off"><input id="q" type="search" data-ia="ph" enterkeyhint="search"><button class="ib" type="submit" data-ia="search"><svg><use href="#i-search"/></svg></button><ul id="results" hidden></ul></form>
+<button class="ib" id="bLoc" data-ia="loc"><svg><use href="#i-pin"/></svg></button>
+<button class="ib" id="bLang" data-ia="lang"><svg><use href="#i-globe"/></svg></button>
+<button class="ib" id="bSnd" aria-pressed="false" data-ia="snd"><svg><use href="#i-sound"/></svg></button>
+<button class="ib" id="bMot" aria-pressed="true" data-ia="mot"><svg><use href="#i-motion"/></svg></button>
+</header>
+
+<section id="board" aria-live="polite">
+<div class="bh"><div><div id="city">&nbsp;</div><div id="clock"></div></div><div id="temp">--</div><button class="ib sm" id="bMore" data-ia="more"><svg><use href="#i-down"/></svg></button></div>
+<div id="desc"></div><div id="msg"></div>
+<div id="more" hidden><dl id="det"></dl><div id="hours" class="strip"></div><div id="days" class="strip"></div></div>
+</section>
+
+<aside id="dock"><span id="mood"></span>
+<button class="ib" id="bFeed" data-ia="feed"><svg><use href="#i-feed"/></svg></button>
+<button class="ib" id="aUmb" data-acc="umbrella" aria-pressed="false" data-ia="umbrella"><svg><use href="#i-umb"/></svg></button>
+<button class="ib" id="aScarf" data-acc="scarf" aria-pressed="false" data-ia="scarf"><svg><use href="#i-scarf"/></svg></button>
+<button class="ib" id="aHat" data-acc="hat" aria-pressed="false" data-ia="hat"><svg><use href="#i-hat"/></svg></button>
+<button class="ib" id="aGl" data-acc="glasses" aria-pressed="false" data-ia="glasses"><svg><use href="#i-glasses"/></svg></button>
+<button class="ib" id="bGames" data-ia="games"><svg><use href="#i-game"/></svg></button>
+</aside>
+
+<div id="games" hidden><div class="gbox"><div class="gt"><b data-i="games"></b><span class="gh"></span><button class="ib sm" id="gx" data-ia="close"><svg><use href="#i-x"/></svg></button></div><div class="gb"></div></div></div>
+<div id="toast" hidden></div>
+<script>const Weather={
+async geocode(q,l){const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&name='+encodeURIComponent(q)+'&language='+l);if(!r.ok)throw new Error('geo');return(await r.json()).results||[]},
+async get(lat,lon){const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max&timezone=auto&forecast_days=7');if(!r.ok)throw new Error('wx');const d=await r.json();d._at=Date.now();return d},
+kind(c){if(c>=95)return'storm';if((c>=71&&c<=77)||c===85||c===86)return'snow';if(c===45||c===48)return'fog';if((c>=51&&c<=67)||(c>=80&&c<=82))return'rain';if(c>=2)return'cloudy';return'clear'},
+group(c){if(c<=1)return'w'+c;if(c===2||c===3)return'w'+c;if(c===45||c===48)return'wfog';if(c>=51&&c<=57)return'wdriz';if(c>=61&&c<=67||c>=80&&c<=82)return'wrain';if(c>=71&&c<=77||c>=85)return'wsnow';return'wstorm'},
+now(d){return Date.parse(d.current.time+':00Z')+(Date.now()-d._at)},
+hourIdx(d){const k=d.current.time.slice(0,13)+':00';const i=d.hourly.time.indexOf(k);return i<0?0:i},
+phase(d){const n=this.now(d),day=new Date(n).toISOString().slice(0,10);let i=d.daily.time.indexOf(day);if(i<0)i=0;const m=s=>Date.parse(s+':00Z'),sr=m(d.daily.sunrise[i]),ss=m(d.daily.sunset[i]),H=36e5/2;
+const p=Math.max(0,Math.min(1,(n-sr)/(ss-sr)));let ph='night';if(n>=sr-H&&n<sr+H*1.5)ph='dawn';else if(n>=sr+H*1.5&&n<ss-H*1.5)ph='day';else if(n>=ss-H*1.5&&n<ss+H)ph='dusk';return{phase:ph,p,night:ph==='night'}}
+};
+</script><script>const Frog=(()=>{
+const g='#6fcf4f',el=document.getElementById('frog'),pos=document.getElementById('frogPos'),jump=document.getElementById('frogJump');
+const M={happy:'M-13 9Q0 24 13 9',sleepy:'M-7 13Q0 15 7 13',curious:'M-8 12Q0 17 8 11',excited:'M-14 8Q0 30 14 8Z',relaxed:'M-11 11Q0 19 11 11',surprised:'M-5 8a5 7 0 1 0 10 0a5 7 0 1 0 -10 0'};
+const eye=x=>`<g transform="translate(${x},-30)"><g class="eye"><circle r="15" fill="#fff"/><g class="pupil"><circle r="7" fill="#1d2b2a"/><circle cx="2.5" cy="-3" r="2.4" fill="#fff"/></g><ellipse class="lid" rx="16" ry="16" fill="${g}"/></g></g>`;
+el.innerHTML=`<g class="legs"><ellipse cx="-30" cy="44" rx="17" ry="8" fill="#5bb83f"/><ellipse cx="30" cy="44" rx="17" ry="8" fill="#5bb83f"/></g>
+<ellipse cx="0" cy="20" rx="34" ry="28" fill="${g}"/><ellipse cx="0" cy="26" rx="20" ry="18" fill="#dff3ac"/>
+<ellipse class="arm" cx="-32" cy="28" rx="8" ry="15" fill="#5bb83f" transform="rotate(12 -32 28)"/><ellipse class="arm" cx="32" cy="28" rx="8" ry="15" fill="#5bb83f" transform="rotate(-12 32 28)"/>
+<g class="acc" id="fScarf"><path d="M-30 12Q0 30 30 12L32 24Q0 40 -32 24z" fill="#d9433b"/><path d="M14 28l4 20h12l-4-22z" fill="#c13a33"/></g>
+<g class="head"><ellipse cx="0" cy="-6" rx="38" ry="30" fill="${g}"/>${eye(-20)}${eye(20)}
+<circle cx="-27" cy="3" r="5" fill="#f59a8a" opacity=".6"/><circle cx="27" cy="3" r="5" fill="#f59a8a" opacity=".6"/>
+<path id="mouth" d="${M.happy}" fill="none" stroke="#2c6b2a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<g class="acc" id="fGl"><rect x="-36" y="-41" width="29" height="19" rx="7" fill="#1b1b24"/><rect x="7" y="-41" width="29" height="19" rx="7" fill="#1b1b24"/><path d="M-7 -33h14" stroke="#1b1b24" stroke-width="3"/></g>
+<g class="acc" id="fHat"><ellipse cx="0" cy="-42" rx="34" ry="7" fill="#8a5a2b"/><path d="M-20 -42Q-18 -72 0 -72Q18 -72 20 -42z" fill="#b0743c"/><path d="M-19 -50h38" stroke="#d9433b" stroke-width="5"/></g></g>
+<g class="acc" id="fUmb"><path d="M-62 -46Q0 -118 62 -46Q31 -58 0 -46Q-31 -58 -62 -46z" fill="#f4b73a"/><path d="M0 -80V-6" stroke="#5a3b1e" stroke-width="3"/></g>
+<g id="zz" fill="#cfe0ff" font-family="sans-serif" font-weight="700"><text x="34" y="-50" font-size="18">z</text><text x="48" y="-66" font-size="14">z</text></g>`;
+const mouth=el.querySelector('#mouth'),P=[...el.querySelectorAll('.pupil')];
+const spots={in:[620,468,.5],out:[880,632,1.1],side:[770,640,1.1],snow:[240,640,1.1],fog:[420,636,1.1]};
+let mood='happy',spot='out',cb=()=>{},sleeping=false;
+function setMood(m,quiet){mood=m;el.classList.remove('happy','sleepy','curious','excited','relaxed','surprised');el.classList.add(m);mouth.setAttribute('d',M[m]);el.classList.toggle('sleep',sleeping);if(!quiet)cb(m)}
+function place(s){spot=s;const[x,y,k]=spots[s];pos.style.transform=`translate(${x}px,${y}px) scale(${k})`;}
+function anim(n,ms){jump.className='';void jump.getBoundingClientRect();jump.classList.add(n);if(ms)setTimeout(()=>jump.classList.remove(n),ms)}
+function hop(){if(sleeping)return;anim('hop',750);}
+function look(x,y){P.forEach(p=>p.style.transform=`translate(${x}px,${y}px)`)}
+function blink(){el.classList.add('blink');setTimeout(()=>el.classList.remove('blink'),sleeping?0:140);setTimeout(blink,sleeping?4000:1800+Math.random()*3500)}
+function glance(){if(!sleeping){look((Math.random()-.5)*10,(Math.random()-.5)*6)}setTimeout(glance,(mood==='curious'?1500:3500)+Math.random()*2500)}
+function idle(){if(!sleeping&&spot!=='in'&&Math.random()<(mood==='excited'?.8:.35))hop();setTimeout(idle,(mood==='excited'?3000:7000)+Math.random()*5000)}
+function express(){const e=['surprised','excited','curious','happy'][Math.random()*4|0];setMood(e,true);setTimeout(()=>setMood(mood0),1400);}
+let mood0='happy';
+function acc(map){for(const[k,id]of[['umbrella','fUmb'],['scarf','fScarf'],['hat','fHat'],['glasses','fGl']])el.querySelector('#'+id).classList.toggle('on',!!map[k])}
+function sleep(on){sleeping=on;el.classList.toggle('sleep',on);if(on){setMood('sleepy',true);mood0='sleepy'}}
+pos.style.cursor='pointer';pos.addEventListener('pointerdown',e=>{e.stopPropagation();if(sleeping){sleeping=false;el.classList.remove('sleep');setMood('surprised',true);setTimeout(()=>{sleeping=window.__nightSleep||false;setMood(mood0)},1200);return}hop();express();window.__ribbit&&window.__ribbit();cb('click')});
+blink();glance();setTimeout(idle,3000);place('out');
+return{setMood:m=>{mood0=m;setMood(m)},getMood:()=>mood,place,anim,hop,sleep,acc,look,express,onMood:f=>cb=f,spot:()=>spot,spots,isSleeping:()=>sleeping};
+})();
+</script><script>const Fx=(()=>{
+const $=id=>document.getElementById(id),cv=$('fx'),cx=cv.getContext('2d'),sc=$('scene'),NS='http://www.w3.org/2000/svg';
+let W,H,kind='clear',motion=true,P=[],raf=0,last=0,rt=0,bt=0;
+const mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||0)&&p.appendChild(e);return e};
+function size(){const r=Math.min(devicePixelRatio||1,1.5);W=cv.width=innerWidth*r;H=cv.height=innerHeight*r;fill()}
+function fill(){const base=kind==='rain'?150:kind==='storm'?250:kind==='snow'?110:0;const n=base*(motion?1:.3)*Math.min(1,innerWidth/900+.4);P=Array.from({length:n|0},()=>({x:Math.random()*W,y:Math.random()*H,v:.6+Math.random()*.8,r:Math.random()}))}
+function loop(t){raf=requestAnimationFrame(loop);if(document.hidden||t-last<30)return;const dt=Math.min(3,(t-last)/16);last=t;cx.clearRect(0,0,W,H);const s=motion?1:.3,wind=kind==='storm'?6:2;
+if(kind==='snow'){cx.fillStyle='#fff';for(const p of P){p.y+=p.v*1.6*dt*s;p.x+=Math.sin(t/900+p.r*9)*.6*s;if(p.y>H){p.y=-5;p.x=Math.random()*W}cx.beginPath();cx.arc(p.x,p.y,1.5+p.r*2.5,0,7);cx.fill()}}
+else{cx.strokeStyle='rgba(205,228,255,.5)';cx.lineWidth=1.4;cx.beginPath();for(const p of P){p.y+=p.v*20*dt*s;p.x-=wind*dt*s*.6;if(p.y>H){p.y=-20;p.x=Math.random()*(W+100)}cx.moveTo(p.x,p.y);cx.lineTo(p.x-wind*.8,p.y+10+p.v*8)}cx.stroke()}}
+function ripples(){const r=$('ripples');if(!r)return;const e=mk('ellipse',{cx:80+Math.random()*1040,cy:535+Math.random()*60,rx:26,ry:6,class:'rip'},r);setTimeout(()=>e.remove(),1700)}
+function bolt(){if(kind!=='storm')return;const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');if(Fx.onBolt)Fx.onBolt();bt=setTimeout(bolt,4000+Math.random()*6000)}
+function setWeather(k){kind=k;fill();cancelAnimationFrame(raf);clearInterval(rt);clearTimeout(bt);cx.clearRect(0,0,W,H);if(k==='rain'||k==='storm'||k==='snow'){raf=requestAnimationFrame(loop)}if(k==='rain'||k==='storm')rt=setInterval(()=>{if(!document.hidden)ripples()},k==='storm'?250:450);if(k==='storm')bt=setTimeout(bolt,2500)}
+function setMotion(on){motion=on;document.body.classList.toggle('calm',!on);fill()}
+function build(){
+const st=$('stars');for(let i=0;i<70;i++)mk('circle',{cx:Math.random()*1200,cy:Math.random()*330,r:.8+Math.random()*1.6,fill:'#fff',style:'animation-delay:'+(Math.random()*3)+'s'},st);
+const cl=$('clouds');for(let i=0;i<6;i++){const g=mk('g',{style:`animation-duration:${90+i*25}s;animation-delay:-${i*40}s`},cl),y=60+i*38,s=.8+Math.random()*.8;[[0,0,70,22],[40,-10,50,24],[-40,-6,44,18]].forEach(c=>mk('ellipse',{cx:c[0]*s,cy:y+c[1],rx:c[2]*s,ry:c[3]*s,fill:'#fff',opacity:'.85'},g))}
+const tr=$('trees');[[40,520],[110,515],[190,525],[290,520],[860,525],[940,515],[1020,522],[1110,516],[1170,524]].forEach(([x,y],i)=>{const g=mk('g',{class:'sway',style:'animation-delay:-'+i*.7+'s'},tr);mk('rect',{x:x-3,y:y-12,width:6,height:14,fill:'#5a3b1e'},g);if(i%2){mk('circle',{cx:x,cy:y-30,r:24,fill:'#2f7a4f'},g);mk('circle',{cx:x-8,cy:y-36,r:12,fill:'#3d9060'},g)}else{mk('path',{d:`M${x} ${y-80}L${x+24} ${y-10}H${x-24}z`,fill:'#2a6e47'},g);mk('path',{d:`M${x} ${y-80}L${x+12} ${y-40}H${x-12}z`,fill:'#38885c'},g)}});
+const pl=$('plants');for(let i=0;i<70;i++){const x=Math.random()*1200,y=645+Math.random()*50,g=mk('g',{class:'pl',style:'animation-delay:-'+Math.random()*3+'s'},pl);mk('path',{d:`M${x} ${y}q-5-16 0-26q5 10 0 26`,fill:i%3?'#3c9a58':'#2c7d46'},g);if(i%7===0){mk('circle',{cx:x,cy:y-30,r:6,fill:'#fff'},g);mk('circle',{cx:x,cy:y-30,r:2.5,fill:'#f4c542'},g)}}
+}
+let ticking=0;
+const par=e=>{const x=(e.clientX/innerWidth-.5)*2,y=(e.clientY/innerHeight-.5)*2;if(!motion||ticking)return;ticking=1;requestAnimationFrame(()=>{ticking=0;document.querySelectorAll('.p1').forEach(n=>n.style.transform=`translate(${x*-6}px,${y*-3}px)`);document.querySelectorAll('.p2').forEach(n=>n.style.transform=`translate(${x*-12}px,${y*-5}px)`);document.querySelectorAll('.p3').forEach(n=>n.style.transform=`translate(${x*-20}px,${y*-8}px)`)})};
+addEventListener('pointermove',par);addEventListener('resize',size);build();size();
+return{setWeather,setMotion,onBolt:null};
+})();
+</script><script>const Games=(()=>{
+const m=document.getElementById('games'),body=m.querySelector('.gb'),hud=m.querySelector('.gh');
+let tm=0,iv=0,score=0,left=0,cur='';const T=k=>App.t(k),R=(a,b)=>a+Math.random()*(b-a);
+const flySvg='<svg viewBox="0 0 40 40" width="44" height="44"><ellipse cx="20" cy="24" rx="7" ry="9" fill="#2b2b3a"/><ellipse cx="11" cy="14" rx="9" ry="5" fill="#fff" opacity=".85"/><ellipse cx="29" cy="14" rx="9" ry="5" fill="#fff" opacity=".85"/></svg>';
+const frogSvg='<svg viewBox="-50 -50 100 100" width="46" height="46"><ellipse cy="14" rx="32" ry="26" fill="#6fcf4f"/><circle cx="-18" cy="-18" r="14" fill="#fff"/><circle cx="18" cy="-18" r="14" fill="#fff"/><circle cx="-18" cy="-18" r="6" fill="#1d2b2a"/><circle cx="18" cy="-18" r="6" fill="#1d2b2a"/><path d="M-12 14Q0 26 12 14" stroke="#2c6b2a" stroke-width="4" fill="none"/></svg>';
+function stop(){clearInterval(tm);clearInterval(iv);tm=iv=0}
+function menu(){stop();hud.textContent='';body.innerHTML='<div class="gm">'+['fly','lily','rain','mush'].map(k=>`<button data-g="${k}">${T('g_'+k)}<br><small>${T('best')}: ${(App.S.best||{})[k]||0}</small></button>`).join('')+'</div>';body.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>start(b.dataset.g))}
+function end(){stop();const b=App.S.best=App.S.best||{};b[cur]=Math.max(b[cur]||0,score);App.addScore(score);body.innerHTML=`<div class="gres"><h3>${T('over')}</h3><p>${T('score')}: ${score}</p><button class="gbtn" id="again">${T('again')}</button> <button class="gbtn" id="back">${T('menu')}</button></div>`;document.getElementById('again').onclick=()=>start(cur);document.getElementById('back').onclick=menu;Frog.setMood('excited')}
+function hudUpd(){hud.textContent=`${T('score')}: ${score}  |  ${left}s`}
+function start(g){cur=g;score=0;left=g==='mush'?45:30;body.innerHTML='<div class="arena"></div>';const A=body.firstChild;hudUpd();
+const add=(html,x,y,cls,fn)=>{const e=document.createElement('div');e.className=cls||'';e.innerHTML=html||'';e.style.left=x+'%';e.style.top=y+'%';e.addEventListener('pointerdown',ev=>{ev.preventDefault();fn(e)});A.appendChild(e);return e};
+const pts=()=>{score+=1;hudUpd()};
+tm=setInterval(()=>{left--;hudUpd();if(left<=0)end()},1000);
+if(g==='fly'){iv=setInterval(()=>{const f=add(flySvg,R(8,92),R(10,90),'fly',e=>{e.remove();pts();Frog.hop()});setTimeout(()=>{f.style.left=R(8,92)+'%';f.style.top=R(10,90)+'%'},30);setTimeout(()=>f.remove(),2600)},650)}
+if(g==='lily'){const ps=[[15,75],[35,55],[60,70],[80,50],[25,25],[50,35],[75,20],[88,80]];let at=0,goal=1;const fr=add(frogSvg,ps[0][0],ps[0][1],'');fr.style.transition='left .35s,top .35s';fr.style.zIndex=3;const els=ps.map((p,i)=>add('',p[0],p[1],'pad',()=>{if(i!==goal){return}at=i;fr.style.left=p[0]+'%';fr.style.top=(p[1]-6)+'%';pts();els[goal].classList.remove('goal');do{goal=Math.random()*ps.length|0}while(goal===at);els[goal].classList.add('goal')}));els[goal].classList.add('goal')}
+if(g==='rain'){const dbl=App.raining();iv=setInterval(()=>{const p=add('',R(10,90),R(15,88),'puddle',e=>{e.remove();score+=dbl?2:1;hudUpd();Frog.hop()});setTimeout(()=>p.remove(),1400)},650);hud.title=dbl?'x2':''}
+if(g==='mush'){const n=14,hid=new Set();while(hid.size<5)hid.add(Math.random()*n|0);let found=0;for(let i=0;i<n;i++){add('',8+(i%5)*21+R(-3,3),14+Math.floor(i/5)*30+R(-3,3),'bush',e=>{if(e.dataset.d)return;e.dataset.d=1;if(hid.has(i)){e.classList.add('on');found++;score+=10;hudUpd();if(found===5){score+=left;end()}}else e.classList.add('empty')})}}}
+const open=()=>{m.hidden=false;menu()},close=()=>{stop();m.hidden=true};
+document.getElementById('gx').onclick=close;m.addEventListener('pointerdown',e=>{if(e.target===m)close()});
+return{open,close,menu};
+})();
+</script><script>const App=(()=>{
+const $=s=>document.querySelector(s);
+const TX={ar:{ph:'ابحث عن مدينة...',search:'بحث',loc:'موقعي',lang:'English',snd:'الصوت',mot:'الحركة',more:'التفاصيل',feed:'إطعام',umbrella:'مظلة',scarf:'وشاح',hat:'قبعة',glasses:'نظارة شمسية',games:'ألعاب مصغرة',close:'إغلاق',
+pick:'اختر مدينتك أو فعّل الموقع ليظهر الطقس الحقيقي',loading:'جارٍ تحميل الطقس...',err:'تعذّر تحميل البيانات. تحقق من الاتصال ثم أعد المحاولة.',nores:'لا نتائج',geoerr:'لم يتم السماح بتحديد الموقع',myloc:'موقعي',
+feels:'المحسوسة',hum:'الرطوبة',wind:'الرياح',rain:'احتمال المطر',precip:'الهطول',sunrise:'الشروق',sunset:'الغروب',hours:'الساعات القادمة',
+w0:'سماء صافية',w1:'صافية غالباً',w2:'غائم جزئياً',w3:'غائم',wfog:'ضباب',wdriz:'رذاذ',wrain:'مطر',wsnow:'ثلج',wstorm:'عاصفة رعدية',
+dirs:['شمال','ش.شرق','شرق','ج.شرق','جنوب','ج.غرب','غرب','ش.غرب'],mood:'المزاج',happy:'سعيد',sleepy:'نعسان',curious:'فضولي',excited:'متحمس',relaxed:'مرتاح',fed:'شكراً! لذيذ',
+games:'الألعاب المصغرة',g_fly:'اصطياد الذباب',g_lily:'القفز بين الأوراق',g_rain:'يوم ممطر',g_mush:'فطر مخفي',best:'الأفضل',over:'انتهى اللعب',score:'النقاط',again:'أعد اللعب',menu:'القائمة',total:'مجموع نقاطك',kmh:'كم/س',mm:'مم'},
+en:{ph:'Search a city...',search:'Search',loc:'My location',lang:'العربية',snd:'Sound',mot:'Motion',more:'Details',feed:'Feed',umbrella:'Umbrella',scarf:'Scarf',hat:'Hat',glasses:'Sunglasses',games:'Mini games',close:'Close',
+pick:'Pick a city or allow location to see real weather',loading:'Loading weather...',err:'Could not load data. Check your connection and retry.',nores:'No results',geoerr:'Location permission was not granted',myloc:'My location',
+feels:'Feels like',hum:'Humidity',wind:'Wind',rain:'Rain chance',precip:'Precipitation',sunrise:'Sunrise',sunset:'Sunset',hours:'Next hours',
+w0:'Clear sky',w1:'Mostly clear',w2:'Partly cloudy',w3:'Overcast',wfog:'Fog',wdriz:'Drizzle',wrain:'Rain',wsnow:'Snow',wstorm:'Thunderstorm',
+dirs:['N','NE','E','SE','S','SW','W','NW'],mood:'Mood',happy:'Happy',sleepy:'Sleepy',curious:'Curious',excited:'Excited',relaxed:'Relaxed',fed:'Yum, thanks!',
+games:'Mini games',g_fly:'Fly Catching',g_lily:'Lily Pad Jump',g_rain:'Rainy Day',g_mush:'Hidden Mushrooms',best:'Best',over:'Game over',score:'Score',again:'Play again',menu:'Menu',total:'Total score',kmh:'km/h',mm:'mm'}};
+const dflt={lang:'ar',city:null,acc:{},snd:false,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,score:0,best:{}};
+let S=dflt;try{S=Object.assign({},dflt,JSON.parse(localStorage.getItem('froggy')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('froggy',JSON.stringify(S))}catch(e){}};
+const t=k=>TX[S.lang][k]||k;let D=null,tz='';
+const num=n=>Math.round(n);
+function toast(m){const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2400)}
+function lang(){document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));document.querySelectorAll('[data-ia]').forEach(e=>{e.setAttribute('aria-label',t(e.dataset.ia));e.title=t(e.dataset.ia);if(e.tagName==='INPUT')e.placeholder=t(e.dataset.ia)});if(D)render();else $('#msg').textContent=t('pick');moodLbl()}
+function moodLbl(){$('#mood').textContent=t('mood')+': '+t(Frog.getMood())}
+function fmtT(ms,o){return new Intl.DateTimeFormat(S.lang==='ar'?'ar-u-nu-latn':'en',Object.assign({timeZone:'UTC'},o)).format(ms)}
+function render(){if(!D)return;const c=D.current,i=Weather.hourIdx(D),city=S.city;$('#city').textContent=city.name+(city.country?'، '+city.country:'');if(S.lang==='en')$('#city').textContent=city.name+(city.country?', '+city.country:'');
+$('#temp').textContent=num(c.temperature_2m)+'°';$('#desc').textContent=t(Weather.group(c.weather_code));$('#msg').textContent='';
+const pp=D.hourly.precipitation_probability[i];const dir=t('dirs')[Math.round(c.wind_direction_10m/45)%8];const dI=Math.max(0,D.daily.time.indexOf(D.current.time.slice(0,10)));
+const row=(a,b)=>`<div>${a}<b>${b}</b></div>`;
+$('#det').innerHTML=row(t('feels'),num(c.apparent_temperature)+'°')+row(t('hum'),c.relative_humidity_2m+'%')+row(t('wind'),num(c.wind_speed_10m)+' '+t('kmh')+' '+dir)+row(t('rain'),(pp??0)+'%')+row(t('precip'),c.precipitation+' '+t('mm'))+row(t('sunrise')+' / '+t('sunset'),D.daily.sunrise[dI].slice(11)+' / '+D.daily.sunset[dI].slice(11));
+$('#hours').innerHTML=D.hourly.time.slice(i,i+12).map((h,k)=>`<div>${h.slice(11,16)}<b>${num(D.hourly.temperature_2m[i+k])}°</b>${D.hourly.precipitation_probability[i+k]??0}%</div>`).join('');
+$('#days').innerHTML=D.daily.time.map((d,k)=>`<div>${fmtT(Date.parse(d+'T12:00:00Z'),{weekday:'short'})}<b>${num(D.daily.temperature_2m_max[k])}°</b>${num(D.daily.temperature_2m_min[k])}°</div>`).join('');clock();scene()}
+function clock(){if(!D)return;const n=Weather.now(D);$('#clock').textContent=fmtT(n,{weekday:'long',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
+function scene(){if(!D)return;const k=Weather.kind(D.current.weather_code),ph=Weather.phase(D),sc=$('#scene');sc.dataset.w=k;sc.dataset.t=ph.phase;Fx.setWeather(k);
+const sun=$('#sun'),moon=$('#moon'),p=ph.p;sun.style.transform=`translate(${150+900*p}px,${330-230*Math.sin(Math.PI*p)}px)`;moon.style.transform=`translate(${900-300*((Date.now()/6e5)%1)}px,120px)`;
+const night=ph.phase==='night';window.__nightSleep=night||k==='storm';let spot='out',mood='relaxed',a={};
+if(night){spot='in';mood='sleepy'}else if(k==='storm'){spot='in';mood='curious'}else if(k==='cloudy'){spot='in';mood='relaxed'}else if(k==='rain'){spot='side';mood='excited';a.umbrella=1}else if(k==='snow'){spot='snow';mood='happy';a.scarf=1}else if(k==='fog'){spot='fog';mood='curious'}else if(ph.phase==='dawn'){mood='sleepy'}else{mood=ph.phase==='day'&&k==='clear'?'relaxed':'happy';if(ph.phase==='day'&&k==='clear')a.glasses=1}
+const sl=night;Frog.sleep(sl);Frog.place(spot);Frog.setMood(mood);Frog.acc(Object.assign({},a,S.acc));if(Snd.on)Snd.mix(k,ph.phase)}
+async function load(c){S.city=c;save();$('#msg').textContent=t('loading');$('#city').textContent=c.name;try{D=await Weather.get(c.latitude,c.longitude);render()}catch(e){$('#msg').textContent=t('err')}}
+async function search(q){const r=$('#results');try{const L=await Weather.geocode(q,S.lang);r.innerHTML=L.length?L.map((x,i)=>`<li data-i="${i}">${x.name}${x.admin1?'، '+x.admin1:''} - ${x.country||''}</li>`).join(''):`<li>${t('nores')}</li>`;r.hidden=false;r.querySelectorAll('li[data-i]').forEach(li=>li.onclick=()=>{const x=L[li.dataset.i];r.hidden=true;$('#q').value='';load({name:x.name,country:x.country||'',latitude:x.latitude,longitude:x.longitude})})}catch(e){toast(t('err'))}}
+$('#sf').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)search(q)};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.search'))$('#results').hidden=true});
+$('#bLoc').onclick=()=>{if(!navigator.geolocation)return toast(t('geoerr'));navigator.geolocation.getCurrentPosition(p=>load({name:t('myloc'),country:'',latitude:p.coords.latitude,longitude:p.coords.longitude}),()=>toast(t('geoerr')),{timeout:12000,maximumAge:6e5})};
+$('#bLang').onclick=()=>{S.lang=S.lang==='ar'?'en':'ar';save();lang()};
+$('#bMore').onclick=()=>{const m=$('#more');m.hidden=!m.hidden};
+$('#bMot').onclick=e=>{S.motion=!S.motion;e.currentTarget.setAttribute('aria-pressed',S.motion);Fx.setMotion(S.motion);save()};
+document.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{const k=b.dataset.acc;S.acc[k]=!S.acc[k];b.setAttribute('aria-pressed',!!S.acc[k]);save();scene2()});
+function scene2(){Frog.acc(Object.assign({},autoAcc(),S.acc))}function autoAcc(){if(!D)return{};const k=Weather.kind(D.current.weather_code);return k==='rain'?{umbrella:1}:k==='snow'?{scarf:1}:{}}
+$('#bFeed').onclick=()=>{Frog.setMood('excited');Frog.hop();toast(t('fed'));window.__ribbit&&window.__ribbit();setTimeout(()=>scene(),6000)};
+$('#bGames').onclick=()=>Games.open();
+Frog.onMood(m=>{moodLbl()});
+function addScore(n){S.score+=n;save();toast(t('total')+': '+S.score)}
+// Sound: synthesized locally with WebAudio, never autoplays
+const Snd={on:false,ctx:null,nodes:[],bt:0,
+init(){if(!this.ctx)this.ctx=new(window.AudioContext||window.webkitAudioContext)();this.ctx.resume()},
+noise(type,f,g,lfo){const c=this.ctx,b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;s.loop=true;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;const gn=c.createGain();gn.gain.value=g;s.connect(fl).connect(gn).connect(c.destination);if(lfo){const o=c.createOscillator(),og=c.createGain();o.frequency.value=.15;og.gain.value=g*.6;o.connect(og).connect(gn.gain);o.start();this.nodes.push(o)}s.start();this.nodes.push(s,gn)},
+clear(){this.nodes.forEach(n=>{try{n.stop?n.stop():n.disconnect()}catch(e){}});this.nodes=[];clearInterval(this.bt)},
+mix(k,ph){this.clear();if(!this.on)return;this.init();if(k==='rain'||k==='storm')this.noise('bandpass',1400,.12);if(k==='storm'||(D&&D.current.wind_speed_10m>25))this.noise('lowpass',500,.1,1);this.noise('bandpass',700,.015);
+if(ph==='day'&&k!=='rain'&&k!=='storm')this.bt=setInterval(()=>this.chirp(),2200)},
+tone(f0,f1,d,v){const c=this.ctx,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f0,c.currentTime);o.frequency.exponentialRampToValueAtTime(f1,c.currentTime+d);g.gain.setValueAtTime(v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+d)},
+chirp(){if(!this.on||document.hidden)return;const f=2200+Math.random()*1500;this.tone(f,f*1.4,.12,.04);setTimeout(()=>this.on&&this.tone(f*1.3,f,.1,.03),150)}};
+window.__ribbit=()=>{if(!Snd.on)return;Snd.init();Snd.tone(180,260,.12,.12);setTimeout(()=>Snd.tone(200,300,.14,.12),170)};
+$('#bSnd').onclick=e=>{S.snd=!S.snd;Snd.on=S.snd;e.currentTarget.setAttribute('aria-pressed',S.snd);save();Snd.on?(Snd.init(),D&&scene()):Snd.clear()};
+// restore UI
+Snd.on=false;$('#bSnd').setAttribute('aria-pressed',false); // sound needs a user tap each visit (browser policy)
+$('#bMot').setAttribute('aria-pressed',S.motion);Fx.setMotion(S.motion);
+document.querySelectorAll('[data-acc]').forEach(b=>b.setAttribute('aria-pressed',!!S.acc[b.dataset.acc]));Frog.acc(S.acc);
+lang();
+if(S.city)load(S.city);
+setInterval(clock,30000);
+setInterval(()=>{if(!document.hidden&&S.city)load(S.city)},15*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D&&Date.now()-D._at>15*60*1000)load(S.city)});
+return{t,S,addScore,raining:()=>!!D&&['rain','storm'].includes(Weather.kind(D.current.weather_code))};
+})();
+</script>
+</body></html>
