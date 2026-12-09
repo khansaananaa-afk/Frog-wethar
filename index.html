@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#172b57"><title>Froggy Weather</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#172b57"><title>Froggy Weather</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
 <style>:root{--bt:1;--bw:1;--txt:#fff;--g:rgba(255,255,255,.14);--gb:rgba(255,255,255,.3)}
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
 html,body{height:100%;overflow:hidden;background:#172b57;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;font-weight:400;-webkit-tap-highlight-color:transparent}
@@ -51,6 +51,11 @@ html,body{height:100%;overflow:hidden;background:#172b57;color:var(--txt);font-f
 #nav i{position:absolute;top:1px;height:4px;border-radius:4px;background:#fff;opacity:.85;left:0}
 #hint{position:fixed;z-index:4;top:calc(max(12px,env(safe-area-inset-top)) + 76px);inset-inline:0;margin:auto;width:max-content;max-width:90vw;display:flex;gap:8px;align-items:center;padding:8px 16px;border-radius:20px;font-size:.85rem;transition:opacity .8s}#hint.off{opacity:0;pointer-events:none}
 .lamp{opacity:.35;transition:opacity 3s}[data-t=night] .lamp,[data-t=dusk] .lamp{opacity:1}
+
+#board{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 14px;padding:10px 14px;border-radius:24px;width:min(340px,calc(100vw - 28px));max-height:56vh}
+#temp{font-size:2.6rem;margin:0;letter-spacing:-1px;line-height:1}
+.bc{min-width:0}#city{font-size:.95rem}#desc{font-size:.85rem}#clock{font-size:.72rem}#msg{font-size:.78rem}
+#more{grid-column:1/-1}
 </style><style>@keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
 @keyframes drift{from{transform:translateX(-260px)}to{transform:translateX(1500px)}}
 @keyframes twinkle{0%,100%{opacity:.3}50%{opacity:1}}
@@ -89,13 +94,8 @@ body.calm *{animation-play-state:paused!important}body.calm #frogPos{transition-
 #flies circle{animation:ff 7s ease-in-out infinite;filter:drop-shadow(0 0 5px #ffe58a)}
 #sun{filter:none}
 .lamp{animation:none}
-</style><style>@media (max-width:640px){
-#board{inset-inline:14px;width:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);max-height:46vh;padding:14px 18px}
-#temp{font-size:3.4rem}
-#dock{inset-inline:14px;align-items:center}#mood{display:none}
-.ib{width:42px;height:42px}
-}
-@media (max-height:480px) and (orientation:landscape){#board{max-height:68vh;width:250px;bottom:14px;inset-inline-start:14px}#dock{inset-inline-end:14px;bottom:14px}}
+</style><style>@media (max-width:640px){#board{inset-inline:14px;width:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 62px)}#dock{inset-inline:14px;align-items:center}#mood{display:none}.ib{width:40px;height:40px}.ib.sm{width:34px;height:34px}}
+@media (max-height:480px) and (orientation:landscape){#board{width:280px;bottom:14px}#dock{bottom:14px}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -115,9 +115,9 @@ body.calm *{animation-play-state:paused!important}body.calm #frogPos{transition-
 <main id="scene" data-w="clear" data-t="day">
 <svg id="world" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-label="Froggy Weather">
 <defs>
-<linearGradient id="gDay" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="560"><stop offset="0" stop-color="#5f9fe0"/><stop offset=".55" stop-color="#b9dcf3"/><stop offset="1" stop-color="#fbf0dc"/></linearGradient>
-<linearGradient id="gDusk" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="560"><stop offset="0" stop-color="#3b3d7a"/><stop offset=".55" stop-color="#c8738f"/><stop offset="1" stop-color="#ffc58f"/></linearGradient>
-<linearGradient id="gNight" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="560"><stop offset="0" stop-color="#070f27"/><stop offset=".6" stop-color="#14264f"/><stop offset="1" stop-color="#2b4a7c"/></linearGradient>
+<linearGradient id="gDay" gradientUnits="userSpaceOnUse" x1="0" y1="-400" x2="0" y2="560"><stop offset="0" stop-color="#5f9fe0"/><stop offset=".55" stop-color="#b9dcf3"/><stop offset="1" stop-color="#fbf0dc"/></linearGradient>
+<linearGradient id="gDusk" gradientUnits="userSpaceOnUse" x1="0" y1="-400" x2="0" y2="560"><stop offset="0" stop-color="#3b3d7a"/><stop offset=".55" stop-color="#c8738f"/><stop offset="1" stop-color="#ffc58f"/></linearGradient>
+<linearGradient id="gNight" gradientUnits="userSpaceOnUse" x1="0" y1="-400" x2="0" y2="560"><stop offset="0" stop-color="#070f27"/><stop offset=".6" stop-color="#14264f"/><stop offset="1" stop-color="#2b4a7c"/></linearGradient>
 <linearGradient id="gFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8aa8d4"/><stop offset="1" stop-color="#b9cfe6"/></linearGradient>
 <linearGradient id="gMid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f93b8"/><stop offset="1" stop-color="#86b4c6"/></linearGradient>
 <linearGradient id="gNear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#43907f"/><stop offset="1" stop-color="#2f7167"/></linearGradient>
@@ -135,7 +135,7 @@ body.calm *{animation-play-state:paused!important}body.calm #frogPos{transition-
 <filter id="fb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
 <filter id="fsh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#0b1d33" flood-opacity=".28"/></filter>
 </defs>
-<g id="Ls"><rect id="skyDay" x="-50" width="3400" height="580" fill="url(#gDay)"/><rect id="skyDusk" x="-50" width="3400" height="580" fill="url(#gDusk)"/><rect id="skyNight" x="-50" width="3400" height="580" fill="url(#gNight)"/><g id="stars"></g><rect id="skyGray" x="-50" width="3400" height="580" fill="#76879b"/>
+<g id="Ls"><rect id="skyDay" x="-50" y="-1500" width="3400" height="2080" fill="url(#gDay)"/><rect id="skyDusk" x="-50" y="-1500" width="3400" height="2080" fill="url(#gDusk)"/><rect id="skyNight" x="-50" y="-1500" width="3400" height="2080" fill="url(#gNight)"/><g id="stars"></g><rect id="skyGray" x="-50" y="-1500" width="3400" height="2080" fill="#76879b"/>
 <g id="sun"><circle r="170" fill="url(#gGlow)"/><circle r="30" fill="#fff6d0"/></g>
 <g id="moon"><circle r="90" fill="#dfe9ff" opacity=".12" filter="url(#fb)"/><circle r="24" fill="#f1f5ff"/><circle cx="-7" cy="6" r="4" fill="#d3dcf2"/><circle cx="7" cy="-8" r="2.6" fill="#d3dcf2"/></g></g>
 <g id="Lc"><g id="clouds"></g></g>
@@ -143,8 +143,8 @@ body.calm *{animation-play-state:paused!important}body.calm #frogPos{transition-
 <g id="Lm"><g id="mid"></g></g>
 <g id="Lt"><g id="trees"></g></g>
 <g id="Ln">
-<rect id="lake" x="-50" y="530" width="3300" height="180" fill="url(#gLake)"/><g id="shine"></g><g id="ripples"></g><g id="water"></g><g id="shore"></g>
-<g id="ground"><path d="M-50 652Q400 612 800 640T1600 630 2400 642 3250 628V710H-50z" fill="url(#gGround)"/><g id="puddles" fill="#9cd0ee" opacity="0"><ellipse cx="1760" cy="652" rx="60" ry="9"/><ellipse cx="2060" cy="667" rx="70" ry="10"/><ellipse cx="1330" cy="662" rx="55" ry="8"/></g>
+<rect id="lake" x="-50" y="530" width="3300" height="900" fill="url(#gLake)"/><g id="shine"></g><g id="ripples"></g><g id="water"></g><g id="shore"></g>
+<g id="ground"><path d="M-50 652Q400 612 800 640T1600 630 2400 642 3250 628V1400H-50z" fill="url(#gGround)"/><g id="puddles" fill="#9cd0ee" opacity="0"><ellipse cx="1760" cy="652" rx="60" ry="9"/><ellipse cx="2060" cy="667" rx="70" ry="10"/><ellipse cx="1330" cy="662" rx="55" ry="8"/></g>
 <g id="snowman" transform="translate(1180 0)"><circle cx="150" cy="662" r="26" fill="#fff"/><circle cx="150" cy="626" r="19" fill="#fff"/><circle cx="144" cy="622" r="2" fill="#2a3a4a"/><circle cx="156" cy="622" r="2" fill="#2a3a4a"/><path d="M150 627l14 3-14 2z" fill="#f08a2b"/></g>
 <g id="plants"></g></g>
 <g transform="translate(1000 0)"><g id="house" filter="url(#fsh)">
@@ -178,8 +178,9 @@ body.calm *{animation-play-state:paused!important}body.calm #frogPos{transition-
 </header>
 
 <section id="board" class="glass" aria-live="polite">
-<div class="bh"><div class="bc"><div id="city">&nbsp;</div><div id="clock"></div></div><button class="ib sm" id="bMore" data-ia="more"><svg><use href="#i-down"/></svg></button></div>
-<div id="temp">--</div><div id="desc"></div><div id="msg"></div>
+<div id="temp">--</div>
+<div class="bc"><div id="city">&nbsp;</div><div id="desc"></div><div id="clock"></div><div id="msg"></div></div>
+<button class="ib sm" id="bMore" data-ia="more"><svg><use href="#i-down"/></svg></button>
 <div id="more" hidden><dl id="det"></dl><div id="hours" class="strip"></div><div id="days" class="strip"></div></div>
 </section>
 
@@ -241,7 +242,7 @@ return{setMood:m=>{mood0=m;setMood(m)},getMood:()=>mood,place,anim,hop,sleep,acc
 })();
 </script><script>const Fx=(()=>{
 const $=id=>document.getElementById(id),cv=$('fx'),cx=cv.getContext('2d'),sc=$('scene'),NS='http://www.w3.org/2000/svg',WW=3200;
-let W,H,kind='clear',motion=true,P=[],raf=0,last=0,rt=0,bt=0,cam=null,vw=1200,maxC=0,vel=0,drag=0,lastX=0,tw=0;
+let W,H,kind='clear',motion=true,P=[],raf=0,last=0,rt=0,bt=0,cam=null,vw=1200,vy=0,vh=700,maxC=0,vel=0,drag=0,lastX=0,tw=0;
 const mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
 let seed=11;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const R=(a,b)=>a+rnd()*(b-a),clamp=v=>Math.max(0,Math.min(maxC,v));
@@ -261,8 +262,8 @@ if(caps)pts.filter(p=>p[1]<base-amp*.8).forEach(p=>mk('path',{class:'snowcap',d:
 function hills(g,x1,base,amp,fill,tree){let d='M-100 600';for(let x=-100;x<=x1;x+=40)d+='L'+x+' '+(base-amp*(Math.sin(x/430)*.5+Math.sin(x/170+1)*.3+.6)).toFixed(1);mk('path',{d:d+'L'+x1+' 600z',fill},g);
 if(tree)for(let x=0;x<x1;x+=R(40,90)){const y=base-amp*(Math.sin(x/430)*.5+Math.sin(x/170+1)*.3+.6)+4,s=R(18,38);mk('path',{d:`M${x} ${y-s}l${s*.33} ${s}h${-s*.66}z`,fill:tree,opacity:.55},g)}}
 function build(){
-const st=$('stars');for(let i=0;i<130;i++)mk('circle',{cx:rnd()*1900,cy:rnd()*340,r:R(.7,2),fill:'#fff',style:'animation-delay:'+R(0,3)+'s'},st);
-const cl=$('clouds');for(let i=0;i<9;i++){const g=mk('g',{style:`animation-duration:${110+i*22}s;animation-delay:-${i*47}s`},cl),y=40+(i%5)*50+R(0,30),s=R(.8,1.5);[[0,0,70,20],[42,-9,50,22],[-42,-5,44,17],[10,-16,38,18]].forEach(c=>mk('ellipse',{cx:c[0]*s,cy:y+c[1],rx:c[2]*s,ry:c[3]*s,fill:'#fff',opacity:'.82'},g))}
+const st=$('stars');for(let i=0;i<230;i++)mk('circle',{cx:rnd()*1900,cy:-900+rnd()*1240,r:R(.7,2),fill:'#fff',style:'animation-delay:'+R(0,3)+'s'},st);
+const cl=$('clouds');for(let i=0;i<14;i++){const g=mk('g',{style:`animation-duration:${110+i*18}s;animation-delay:-${i*47}s`},cl),y=(i%2?40+(i%5)*50:-420+i*40)+R(0,30),s=R(.8,1.5);[[0,0,70,20],[42,-9,50,22],[-42,-5,44,17],[10,-16,38,18]].forEach(c=>mk('ellipse',{cx:c[0]*s,cy:y+c[1],rx:c[2]*s,ry:c[3]*s,fill:'#fff',opacity:'.82'},g))}
 ridge($('far'),2600,400,130,130,'url(#gFar)',1);mk('rect',{x:-100,y:380,width:2800,height:180,fill:'url(#gHaze)'},$('far'));
 hills($('mid'),2800,500,70,'url(#gMid)','#4d85ab');mk('rect',{x:-100,y:440,width:2900,height:120,fill:'url(#gHaze)',opacity:.7},$('mid'));hills($('mid'),2800,535,45,'url(#gNear)','#2f7567');
 const tr=$('trees'),C=[['#2b6b5c','#3a8570'],['#2d745f','#42917a'],['#336e5a','#4a9a7e']];
@@ -281,8 +282,8 @@ if(i%47===0){mk('path',{d:`M${x-12} ${y} q12 -22 24 0z`,fill:'#e4584f'},g);mk('r
 const fl=$('flies');for(let i=0;i<46;i++)mk('circle',{cx:rnd()*WW,cy:R(430,660),r:2.2,fill:'#ffeaa0',style:`animation-duration:${5+rnd()*6}s;animation-delay:-${rnd()*8}s`},fl)}
 // ---------- camera ----------
 const LY=[['Ls',0],['Lc',.12],['Lf',.3],['Lm',.5],['Lt',.75],['Ln',1]].map(([i,d])=>[$(i),d]);
-function paint(){$('world').setAttribute('viewBox',cam.toFixed(1)+' 0 '+vw.toFixed(1)+' 700');LY.forEach(([e,d])=>e.setAttribute('transform','translate('+(cam*(1-d)).toFixed(1)+' 0)'));const n=$('nav').firstChild;n.style.width=(vw/WW*100)+'%';n.style.left=(cam/WW*100)+'%'}
-function layout(){vw=Math.min(700*innerWidth/innerHeight,1900);maxC=WW-vw;window.VB={x:0,y:0,w:vw,h:700};if(cam===null)cam=1660-vw/2;cam=clamp(cam);paint()}
+function paint(){$('world').setAttribute('viewBox',cam.toFixed(1)+' '+vy.toFixed(1)+' '+vw.toFixed(1)+' '+vh.toFixed(1));LY.forEach(([e,d])=>e.setAttribute('transform','translate('+(cam*(1-d)).toFixed(1)+' 0)'));const n=$('nav').firstChild;n.style.width=(vw/WW*100)+'%';n.style.left=(cam/WW*100)+'%'}
+function layout(){const r=innerWidth/innerHeight;if(r<.743){vw=520;vh=vw/r;vy=900-vh}else{vh=700;vw=Math.min(vh*r,1900);vy=0}maxC=WW-vw;window.VB={x:0,y:vy,w:vw,h:vh};if(cam===null)cam=1660-vw/2;cam=clamp(cam);paint()}
 function go(t){cancelAnimationFrame(tw);const a=cam,b=clamp(t),t0=performance.now();(function s(n){const k=Math.min(1,(n-t0)/(motion?1100:1)),e=1-Math.pow(1-k,3);cam=a+(b-a)*e;paint();if(k<1)tw=requestAnimationFrame(s)})(t0)}
 const hint=()=>$('hint').classList.add('off');
 sc.addEventListener('pointerdown',e=>{drag=1;lastX=e.clientX;vel=0;cancelAnimationFrame(tw);try{sc.setPointerCapture(e.pointerId)}catch(_){}sc.classList.add('drag')});
